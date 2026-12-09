@@ -1,6 +1,6 @@
 # ESPlan v2.1
 
-**Read this in other languages: [Čeština](README_CZ)**
+**Read this in other languages: [Čeština](README_CZ.md)**
 
 ![ESPlan](img/laskakit-esplan-esp32-lan8720a-max485-poe-1.jpg)
 
@@ -26,8 +26,6 @@ ESPlan v2.1 supports three power sources that can be combined freely. The source
 
 The whole power chain is protected: terminal inputs are fused with a polyfuse, and the RS485 bus has TVS diodes (PSM712) and a polyfuse (MF-MSMF010-2) against overvoltage and shorts from the external line.
 
-See annotated diagrams in [`img/power/`](img/power) for each option.
-
 ---
 
 ## 🔌 RS485 – wiring & terminal voltage
@@ -45,10 +43,10 @@ The RS485 terminal has **four pins: 12/24 V IN/OUT, GND, A, B**.
 - **Ethernet** – LAN8720A PHY (Fast Ethernet 10/100 Mbps), HanRun RJ45 with integrated magnetics and status LEDs.
 - **RS485** – WS3081 transceiver with TVS protection, screw terminal (12/24 V IN/OUT, GND, A, B), on-board 120 Ω termination via the `BUS_TERM` jumper.
 - **Wi-Fi + Bluetooth** – built into the ESP32-WROOM-32E (2.4 GHz Wi-Fi 802.11 b/g/n, Bluetooth 4.2 / BLE).
-- **microSD card** – slot over SPI with card-detect.
-- **I²C connector** – dedicated 4-pin connector (3.3V, GND, SCL, SDA) with pull-ups for sensors, displays, etc.
-- **SPI connector** – dedicated 6-pin connector (3.3V, GND, MOSI, MISO, SCK, CS).
-- **GPIO header** – all free ESP32 pins broken out on a populated header.
+- **microSD card** – slot over SPI with card-detect (CS on IO2 – remove the card before uploading firmware, see below).
+- **I²C connector** – dedicated 4-pin μŠup connector (3.3V, GND, SCL, SDA) with pull-ups for sensors, displays, etc.
+- **SPI connector** – dedicated 6-pin μŠup connector (3.3V, GND, MOSI, MISO, SCK, CS).
+- **GPIO header** – selected ESP32 pins are broken out to through-holes for a pin header (header not populated).
 
 ---
 
@@ -71,6 +69,10 @@ The RS485 terminal has **four pins: 12/24 V IN/OUT, GND, A, B**.
 - **IO0 / BOOT** button – enter firmware upload mode (RESET + IO0).
 - **Status LED** (SK6812) on IO0 – programmable user LED.
 
+> **⚠️ microSD card & firmware upload:** the microSD **CS line is on IO2**, which is an ESP32 *strapping pin* (it is sampled at reset to select the boot mode). An inserted card pulls IO2 high, so the ESP32 cannot enter download mode and the upload fails (esptool reports a connection / wrong boot mode error). **Remove the microSD card before uploading firmware**, then insert it again.
+>
+> **Hot-swap:** the slot has card-detect on **IO34**, so the card can be inserted and removed while the board is running – your code has to watch IO34, call `SD.begin()` again after the card is inserted, and finish writing (`SD.end()`) before the card is removed, otherwise data may be corrupted.
+
 > **Ethernet init (Arduino core 2.x):** the LAN8720A clock is on GPIO17. A known-good call is:
 > ```cpp
 > ETH.begin(0, -1, 23, 18, ETH_PHY_LAN8720, ETH_CLOCK_GPIO17_OUT);
@@ -91,13 +93,14 @@ The RS485 terminal has **four pins: 12/24 V IN/OUT, GND, A, B**.
 | | |
 | --- | --- |
 | **MCU** | ESP32-WROOM-32E (Xtensa LX6 dual-core 240 MHz, 4 MB Flash, Wi-Fi + BT) |
+| **Antenna** | on-board PCB antenna (PCB variant) or IPEX connector for an external antenna (IPEX variant) |
 | **Ethernet PHY** | LAN8720A-CP, Fast Ethernet 10/100 Mbps |
 | **RS485** | WS3081, half-duplex, TVS protection, optional 120 Ω termination |
 | **Power – USB-C** | 5 V |
 | **Power – terminal** | 7–40 V DC (12 or 24 V recommended) |
 | **Power – PoE** | IEEE 802.3af via DP9900M module (12 V or 24 V variant, sold separately) |
 | **Internal rails** | 5 V (buck LMR14050, up to 5 A) → 3.3 V (LDO XC6220) |
-| **microSD** | SPI, connector with card detect |
+| **microSD** | SPI, connector with card detect (IO34), CS on IO2 – remove the card before uploading |
 | **Programming** | USB-C with on-board USB-UART bridge (auto-boot), RESET + BOOT buttons |
 | **Compatibility** | Arduino IDE, ESP-IDF, ESPHome, Tasmota, MicroPython |
 
